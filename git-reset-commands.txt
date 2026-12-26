@@ -1,0 +1,80 @@
+Commands used to reset the local repo to upstream (origin/main) while keeping .env
+Run from: E:\Enterprise-Projects\project-01-Enterprise-document-intelligent-system  (Git Bash)
+Date: 2026-12-26
+
+# ---------------------------------------------------------------
+# 1. Inspect the current state
+# ---------------------------------------------------------------
+git status --short
+git remote -v
+git status --short --ignored
+git check-ignore -v .env          # confirms .env is ignored by .gitignore
+git ls-files .env                 # empty output = .env is not tracked
+git fetch origin
+git log --oneline -3 origin/master
+git rev-list --left-right --count master...origin/master
+
+# See which local commits are not on the remote, and what is staged
+git log --oneline --format="%h %an %ad %s" --date=short origin/master..master
+git diff --cached --stat
+
+# ---------------------------------------------------------------
+# 2. Back up everything before resetting
+# ---------------------------------------------------------------
+B="C:/Users/DELLPR~1/AppData/Local/Temp/claude/s/080486833200/scratchpad"
+mkdir -p "$B"
+cp .env "$B/.env.bak"                                   # safety copy of .env
+git branch backup/pre-reset-2026-12-26 master           # keep old master commits
+git stash push -m "staged app/main.py before reset to origin/master"   # keep staged edit
+
+# First attempt (reset to origin/master). It turned out the repo was mid-rebase
+# and origin/master was stale, so this was superseded by step 4.
+git reset --hard origin/master
+git status --short
+git log --oneline -1
+cmp .env "$B/.env.bak" && echo ".env unchanged"
+
+# ---------------------------------------------------------------
+# 3. Investigate (found: detached HEAD mid-rebase; upstream default is "main")
+# ---------------------------------------------------------------
+git branch -vv
+git stash list
+git remote show origin
+git log --oneline -3 origin/main
+git merge-base --is-ancestor origin/master origin/main && echo "origin/master is contained in origin/main"
+
+# ---------------------------------------------------------------
+# 4. Actual fix: leave the rebase, reset master to origin/main
+# ---------------------------------------------------------------
+git rebase --quit                 # drop the unfinished rebase state
+git checkout -f master
+git reset --hard origin/main      # make master identical to upstream main
+git remote prune origin           # remove the stale origin/master ref
+git status
+git log --oneline -1
+cmp .env "$B/.env.bak" && echo ".env unchanged"
+
+# Fix the dangling origin/HEAD so it points at main
+git remote set-head origin -a
+
+# ---------------------------------------------------------------
+# Short version (what you would run next time)
+# ---------------------------------------------------------------
+# git fetch origin
+# git branch backup/<name> master          # optional backup
+# git stash push -m "backup"               # optional, if there are local edits
+# git rebase --quit                        # only if a rebase is in progress
+# git checkout -f master
+# git reset --hard origin/main
+# git remote prune origin
+# git remote set-head origin -a
+#
+# .env survives because it is listed in .gitignore; git reset --hard never touches ignored files.
+# (Do NOT run "git clean -fdx" - the -x flag would delete ignored files like .env and .venv.)
+
+# ---------------------------------------------------------------
+# Restoring backups (if ever needed)
+# ---------------------------------------------------------------
+# git checkout backup/pre-reset-2026-12-26     # view old master
+# git stash apply stash@{0}                    # reapply the staged app/main.py edit
+# cp "$B/.env.bak" .env                        # restore .env copy
