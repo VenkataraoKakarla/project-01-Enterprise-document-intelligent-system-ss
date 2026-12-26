@@ -341,6 +341,8 @@ For the first deployment, set the GitHub Actions variables and create the ECR re
 
 CI has a temporary exception for four ChromaDB server advisories (`PYSEC-2026-311`, `PYSEC-2026-3813`, `PYSEC-2026-3814`, and `PYSEC-2026-3815`). EDIS uses Chroma's embedded `PersistentClient` with app-generated embeddings. CI still fails on other findings. The unfiltered local command below shows the full audit report. Remove the exceptions when patched versions are available or before enabling a Chroma server. [ChromaDB issue tracker](https://github.com/chroma-core/chroma/issues/7909)
 
+CI also has a temporary exception for `CVE-2026-137940`, a crash in Pillow's `ImageMath` divide and modulo operators. No patched Pillow release exists yet, and neither EDIS nor its installed dependencies use `ImageMath`. Remove the exception when a fixed version is released. [Pillow advisory](https://osv.dev/vulnerability/GHSA-rr9w-vmjp-9cg9)
+
 The install commands resolve dependencies with uv, omit upstream `orjson`, and install Trail of Bits' patched `meteorjson` with its compatibility extra. That extra handles `orjson` imports in ChromaDB, LangGraph SDK, and LangSmith. The uninstall command removes any upstream `orjson` left in an existing environment. The fork is a temporary replacement with maintenance through May 31, 2027. [Trail of Bits advisory](https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/)
 
 Package metadata checks such as `uv pip check` can report `orjson` as missing because upstream dependencies still declare it by distribution name. The Docker build verifies that Python imports the patched implementation and that the upstream distribution is absent.
