@@ -99,6 +99,45 @@ jobs:
           echo "exists=true" >> "$GITHUB_OUTPUT"
           echo "ECS monitoring preflight passed (DescribeTasks checked when tasks exist)."
 
+      - name: Resolve the ECS task execution role
+        if: steps.service.outputs.exists == 'true'
+        env:
+          ECS_TASK_EXECUTION_ROLE_ARN: ${{ vars.ECS_TASK_EXECUTION_ROLE_ARN }}
+        run: |
+          set -euo pipefail
+
+          if [ -n "$ECS_TASK_EXECUTION_ROLE_ARN" ]; then
+            ROLE_ARN="$ECS_TASK_EXECUTION_ROLE_ARN"
+          else
+            SERVICE_DEFINITION=$(aws ecs describe-services \
+              --cluster "$ECS_CLUSTER" \
+              --services "$ECS_SERVICE" \
+              --query 'services[0].taskDefinition' \
+              --output text)
+
+            if [ -z "$SERVICE_DEFINITION" ] || [ "$SERVICE_DEFINITION" = "None" ]; then
+              echo "::error::Unable to determine the current ECS task definition."
+              exit 1
+            fi
+
+            ROLE_ARN=$(aws ecs describe-task-definition \
+              --task-definition "$SERVICE_DEFINITION" \
+              --query 'taskDefinition.executionRoleArn' \
+              --output text)
+          fi
+
+          if [ -z "$ROLE_ARN" ] || [ "$ROLE_ARN" = "None" ]; then
+            echo "::error::The ECS task definition has no execution role."
+            exit 1
+          fi
+
+          tmp=$(mktemp)
+          jq --arg role "$ROLE_ARN" '.executionRoleArn = $role' \
+            deploy/task-definition.json > "$tmp"
+          mv "$tmp" deploy/task-definition.json
+
+          echo "Using ECS task execution role: $ROLE_ARN"
+
       - name: Put the new image into the task definition
         if: steps.service.outputs.exists == 'true'
         id: render
