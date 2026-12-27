@@ -49,11 +49,11 @@
       "secrets": [
         {
           "name": "GROQ_API_KEY",
-          "valueFrom": "arn:aws:secretsmanager:us-east-1:825276340889:secret:edis/prod-v1-ub0ZIe:GROQ_API_KEY::"
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:825276340889:secret:edis/prod-v1-A8UUaJ:GROQ_API_KEY::"
         },
         {
           "name": "HF_TOKEN",
-          "valueFrom": "arn:aws:secretsmanager:us-east-1:825276340889:secret:edis/prod-v1-ub0ZIe:HF_TOKEN::"
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:825276340889:secret:edis/prod-v1-A8UUaJ:HF_TOKEN::"
         }
       ],
       "healthCheck": {
